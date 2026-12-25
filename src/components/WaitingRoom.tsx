@@ -3,6 +3,7 @@ import { Loader2, QrCode, Link2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QRHandshakeDialog } from "./QRHandshakeDialog";
 import { SyncStatus } from "@/hooks/useWebRTCSync";
+import { publicOrigin } from "@/lib/native";
 
 interface WaitingRoomProps {
   status: SyncStatus;
@@ -23,7 +24,7 @@ export function WaitingRoom({ status, tripId, code, onContinueOffline, hasLocalD
   }, []);
 
   const copyLink = () => {
-    const url = `${window.location.origin}/?trip=${tripId}&code=${code}`;
+    const url = `${publicOrigin()}/?trip=${tripId}&code=${code}`;
     navigator.clipboard.writeText(url);
   };
 

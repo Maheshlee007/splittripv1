@@ -6,6 +6,7 @@ import { Group } from "./types";
 import { buildExpenseBreakdownRows, buildMemberLedger, computeShareAmount, totalSpent, isAdvanceExpense, getExpenseKind } from "./balances";
 import { fmtDate } from "./format";
 import { getCategory } from "./categories";
+import { saveFile, shareText } from "./save-file";
 
 interface ExportMetrics {
   active: Group["members"];
@@ -186,7 +187,8 @@ export function exportExcel(g: Group): void {
     XLSX.utils.book_append_sheet(wb, advanceSheet, "Advance payments");
   }
 
-  XLSX.writeFile(wb, `${g.name.replace(/[^\w]+/g, "_")}_${g.id}.xlsx`);
+  const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  void saveFile(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${g.name.replace(/[^\w]+/g, "_")}_${g.id}.xlsx`);
 }
 
 function buildPDF(g: Group): jsPDF {
@@ -306,7 +308,7 @@ function buildPDF(g: Group): jsPDF {
 }
 
 export function exportPDF(g: Group): void {
-  buildPDF(g).save(`${g.name.replace(/[^\w]+/g, "_")}_${g.id}.pdf`);
+  void saveFile(buildPDF(g).output("blob"), `${g.name.replace(/[^\w]+/g, "_")}_${g.id}.pdf`);
 }
 
 export function buildPDFBlobUrl(g: Group): string {
@@ -425,9 +427,7 @@ export function buildWhatsAppText(g: Group): string {
 
 export async function shareWhatsApp(g: Group): Promise<void> {
   const text = buildWhatsAppText(g);
-  if (navigator.share) {
-    try { await navigator.share({ title: g.name, text }); return; } catch {}
-  }
+  if (await shareText(g.name, text)) return;
   await navigator.clipboard.writeText(text);
 }
 
@@ -440,20 +440,12 @@ export async function exportImage(node: HTMLElement, filename: string): Promise<
     height: node.scrollHeight,
     style: { overflow: "visible", maxHeight: "none" },
   });
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = filename;
-  a.click();
+  await saveFile(dataUrl, filename);
 }
 
 export function exportJSON(g: Group): void {
   const blob = new Blob([JSON.stringify(g, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${g.name.replace(/[^\w]+/g, "_")}_${g.id}.splittrip.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveFile(blob, `${g.name.replace(/[^\w]+/g, "_")}_${g.id}.splittrip.json`);
 }
 
 export async function importJSON(file: File): Promise<Group> {

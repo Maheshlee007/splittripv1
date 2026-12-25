@@ -69,3 +69,8 @@ Use the in-app page:
 - Me -> How to Use
 
 It includes concise setup and troubleshooting steps.
+
+## Android app (Capacitor)
+
+`pnpm build:android` then `pnpm android:open`. Needs JDK 21 + Android Studio.
+Design and details: [docs/superpowers/specs/2026-12-26-capacitor-android-design.md](docs/superpowers/specs/2026-12-26-capacitor-android-design.md).

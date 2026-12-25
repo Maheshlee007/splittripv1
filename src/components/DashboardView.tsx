@@ -10,6 +10,7 @@ import { useApp } from "@/store/AppStore";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 import { ExpenseDialog } from "./ExpenseDialog";
+import { saveFile } from "@/lib/save-file";
 
 export const DashboardView = forwardRef<HTMLDivElement, { group: Group }>(({ group }, ref) => {
   const { updateExpense, removeExpense, myRole, profile } = useApp();
@@ -105,11 +106,7 @@ export const DashboardView = forwardRef<HTMLDivElement, { group: Group }>(({ gro
         // fallback to download
       }
 
-      const a = document.createElement("a");
-      a.href = dataUrl;
-      a.download = `${group.name.replace(/[^\w]+/g, "_")}_advance.png`;
-      a.click();
-      toast.success("Share not available on this device. Downloaded image instead.");
+      await saveFile(dataUrl, `${group.name.replace(/[^\w]+/g, "_")}_advance.png`);
     } catch {
       toast.error("Couldn't create advance image");
     }

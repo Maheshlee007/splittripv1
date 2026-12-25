@@ -16,6 +16,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
+import { saveFile } from "@/lib/save-file";
 
 interface Props {
   monthKey: string;
@@ -75,7 +76,7 @@ export function PersonalMonthView({ monthKey }: Props) {
 
   const exportPDF = () => {
     if (expenses.length === 0) return;
-    buildPDFDoc().save(`personal_expenses_${monthKey}.pdf`);
+    void saveFile(buildPDFDoc().output("blob"), `personal_expenses_${monthKey}.pdf`);
     toast.success("PDF downloaded");
   };
 
@@ -116,7 +117,8 @@ export function PersonalMonthView({ monthKey }: Props) {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(catRows), "Categories");
 
-    XLSX.writeFile(wb, `personal_expenses_${monthKey}.xlsx`);
+    const bytes = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+    void saveFile(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `personal_expenses_${monthKey}.xlsx`);
     toast.success("Excel downloaded");
   };
 

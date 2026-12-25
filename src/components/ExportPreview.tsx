@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Group } from "@/lib/types";
 import { exportPDF, buildWhatsAppText, shareWhatsApp, buildPDFBlobUrl, buildJSONString } from "@/lib/exports";
+import { saveFile } from "@/lib/save-file";
 import { Download, Share2, Copy ,BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -69,12 +70,7 @@ export function ExportPreview({
 
   const downloadJsonReport = () => {
     const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${group.name.replace(/[^\w]+/g, "_")}_${group.id}_report.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    void saveFile(blob, `${group.name.replace(/[^\w]+/g, "_")}_${group.id}_report.json`);
   };
 
   const shareImagePreview = async () => {
@@ -90,11 +86,7 @@ export function ExportPreview({
     } catch {
       // fall through to download fallback
     }
-    const a = document.createElement("a");
-    a.href = imgUrl;
-    a.download = `${group.name}_dashboard.png`;
-    a.click();
-    toast.success("Share not available on this device. Downloaded instead.");
+    await saveFile(imgUrl, `${group.name}_dashboard.png`);
   };
 
   return (
@@ -156,9 +148,7 @@ export function ExportPreview({
           {kind === "image" && imgUrl && (
             <>
               <Button variant="secondary" size="sm" onClick={shareImagePreview}><Share2 className="h-4 w-4" /> Share PNG</Button>
-              <Button size="sm" onClick={() => {
-                const a = document.createElement("a"); a.href = imgUrl; a.download = `${group.name}_dashboard.png`; a.click();
-              }}><Download className="h-4 w-4" /> Download PNG</Button>
+              <Button size="sm" onClick={() => saveFile(imgUrl, `${group.name}_dashboard.png`)}><Download className="h-4 w-4" /> Download PNG</Button>
             </>
           )}
         </div>

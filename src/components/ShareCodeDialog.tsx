@@ -5,6 +5,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { QRHandshakeDialog } from "./QRHandshakeDialog";
 import { toast } from "sonner";
+import { publicOrigin } from "@/lib/native";
+import { shareText } from "@/lib/save-file";
 
 export function ShareCodeDialog({
   open,
@@ -23,9 +25,7 @@ export function ShareCodeDialog({
   const [copied, setCopied] = useState<"code" | "link" | "secret" | null>(null);
   const [handshake, setHandshake] = useState(false);
 
-  const url = typeof window !== "undefined" 
-    ? `${window.location.origin}/?trip=${groupId}&code=${inviteToken || ""}` 
-    : `/?trip=${groupId}&code=${inviteToken || ""}`;
+  const url = `${publicOrigin()}/?trip=${groupId}&code=${inviteToken || ""}`;
 
   useEffect(() => {
     if (open) {
@@ -69,6 +69,7 @@ export function ShareCodeDialog({
         return;
       } catch {}
     }
+    if (await shareText("Join my trip", text, url)) return;
     await navigator.clipboard.writeText(text);
     toast.success("Invite copied");
   };

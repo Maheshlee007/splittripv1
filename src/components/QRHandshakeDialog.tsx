@@ -9,13 +9,13 @@ import { createOfflineOffer, acceptOfflineOffer } from "@/lib/offline-sync";
 import { Camera, RefreshCw, ClipboardPaste, Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/store/AppStore";
+import { publicOrigin } from "@/lib/native";
 
 type Mode = "host" | "guest";
 
 function buildUrl(groupId: string, inviteToken: string | undefined, kind: "o" | "a", sdp: string) {
   const compressed = LZString.compressToEncodedURIComponent(sdp);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${origin}/?trip=${groupId}&code=${inviteToken || ""}&kind=${kind}&sdp=${compressed}`;
+  return `${publicOrigin()}/?trip=${groupId}&code=${inviteToken || ""}&kind=${kind}&sdp=${compressed}`;
 }
 function parseUrl(text: string): { kind: "o" | "a"; sdp: string } | null {
   try {

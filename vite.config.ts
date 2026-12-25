@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
+      // `vite build --mode native` is the Capacitor build: no service worker inside the WebView.
+      disable: mode === "native",
       registerType: "prompt",
       includeAssets: ["icon-192.png", "icon-512.png", "robots.txt"],
       manifest: {

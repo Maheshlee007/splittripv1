@@ -6,6 +6,7 @@ import {
   loadPaymentMethods, savePaymentMethod,
   loadLendings, saveLending,
 } from "./storage";
+import { saveFile } from "./save-file";
 
 export interface FullBackup {
   app: "splittrip";
@@ -44,12 +45,7 @@ export async function buildBackup(): Promise<FullBackup> {
 export async function downloadBackup(): Promise<void> {
   const data = await buildBackup();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `splittrip_backup_${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveFile(blob, `splittrip_backup_${new Date().toISOString().slice(0, 10)}.json`);
 }
 
 export async function restoreBackup(file: File): Promise<{
