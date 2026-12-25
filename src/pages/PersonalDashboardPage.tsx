@@ -16,19 +16,24 @@ import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Lege
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 export default function PersonalDashboardPage() {
-  const { expenses, lendings, getMonthExpenses, getCategoryBreakdown, getPaymentBreakdown } = usePersonal();
+  const { expenses, lendings, getMonthExpenses, getCategoryBreakdown, getPaymentBreakdown, getMonthTotal, getExcludedBreakdown } = usePersonal();
   const { profile } = useApp();
   const navigate = useNavigate();
   const currency = profile.defaultCurrency ?? "INR";
 
   const currentMonthKey = deriveMonthKey(Date.now());
   const monthExpenses = useMemo(() => getMonthExpenses(currentMonthKey), [getMonthExpenses, currentMonthKey]);
-  const monthTotal = useMemo(() => monthExpenses.reduce((s, e) => s + e.amount, 0), [monthExpenses]);
+  /** Counted spend — excludes categories flagged "don't count in totals" (e.g. CC Paid). */
+  const monthTotal = useMemo(() => getMonthTotal(currentMonthKey), [getMonthTotal, currentMonthKey]);
+  const excludedTotal = useMemo(
+    () => Object.values(getExcludedBreakdown(currentMonthKey)).reduce((a, b) => a + b, 0),
+    [getExcludedBreakdown, currentMonthKey]
+  );
   const catBreakdown = useMemo(() => getCategoryBreakdown(currentMonthKey), [getCategoryBreakdown, currentMonthKey]);
   const payBreakdown = useMemo(() => getPaymentBreakdown(currentMonthKey), [getPaymentBreakdown, currentMonthKey]);
   const recentAll = useMemo(() => [...monthExpenses].sort((a, b) => b.date - a.date).slice(0, 10), [monthExpenses]);
 
-  const topCats = useMemo(() => Object.entries(catBreakdown).sort((a, b) => b[1] - a[1]).slice(0, 6), [catBreakdown]);
+  const topCats = useMemo(() => Object.entries(catBreakdown).sort((a, b) => b[1] - a[1]).slice(0, 8), [catBreakdown]);
 
   // Lending summary
   const pendingLendings = useMemo(() => lendings.filter((l) => l.status !== "settled"), [lendings]);
@@ -57,7 +62,10 @@ export default function PersonalDashboardPage() {
               <span className="uppercase tracking-wider font-medium">This Month</span>
             </div>
             <p className="text-2xl font-bold tabular-nums">{fmtMoney(monthTotal, currency)}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{monthExpenses.length} transaction{monthExpenses.length !== 1 ? "s" : ""}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {monthExpenses.length} transaction{monthExpenses.length !== 1 ? "s" : ""}
+              {excludedTotal > 0 && ` · ${fmtMoney(excludedTotal, currency)} not counted`}
+            </p>
           </div>
 
           {/* Owed to me */}
@@ -121,7 +129,7 @@ export default function PersonalDashboardPage() {
                       data: topCats.map(([, amt]) => amt),
                       backgroundColor: topCats.map(([catId]) => getCategory(catId).color),
                       borderRadius: 6,
-                      maxBarThickness: 40,
+                      maxBarThickness: 30,
                     }],
                   }}
                   options={{
@@ -143,7 +151,7 @@ export default function PersonalDashboardPage() {
                       y: {
                         grid: { color: "rgba(128,128,128,0.1)" },
                         ticks: {
-                          font: { size: 10 },
+                          font: { size: 8 },
                           callback: (v) => fmtMoney(v as number, currency),
                         },
                       },
@@ -197,7 +205,7 @@ export default function PersonalDashboardPage() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-0.5">
+              <div className="space-y-0.5 h-80 overflow-y-scroll overflow-x-hidden">
                 {recentAll.map((e) => {
                   const cat = getCategory(e.category);
                   return (

@@ -17,5 +17,6 @@ export const {
   loadAllPersonalExpenses, loadPersonalExpensesByMonth, savePersonalExpense, deletePersonalExpense,
   loadPersonalBudgets, savePersonalBudget,
   loadPaymentMethods, savePaymentMethod, deletePaymentMethod,
+  loadCategories, saveCategory, deleteCategory,
   loadLendings, saveLending, deleteLending,
 } = impl;

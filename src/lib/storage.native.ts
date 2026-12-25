@@ -14,7 +14,7 @@
  */
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { nanoid } from "nanoid";
-import type { Group, Profile, PersonalExpense, PersonalBudget, CustomPaymentMethod, Lending } from "./types";
+import type { Group, Profile, PersonalExpense, PersonalBudget, CustomPaymentMethod, CustomCategory, Lending } from "./types";
 import { DEFAULT_PAYMENT_METHODS, type ThemePref } from "./storage.web";
 
 const DIR = Directory.Data;
@@ -125,7 +125,7 @@ const byId = <T extends { id: string }>(x: T) => x.id;
 interface Meta { profile?: Profile; theme?: ThemePref }
 const META = "meta.json";
 const groupPath = (id: string) => `groups/${id}.json`;
-const PE = "personal_expenses.json", PB = "personal_budgets.json", PM = "payment_methods.json", LN = "lendings.json";
+const PE = "personal_expenses.json", PB = "personal_budgets.json", PM = "payment_methods.json", CT = "categories.json", LN = "lendings.json";
 
 export async function loadGroups(): Promise<Group[]> {
   // ponytail: loads every bill photo up front, same as the IndexedDB backend. Resolve "img:" refs lazily in the UI if trips grow huge.
@@ -157,6 +157,11 @@ export async function loadPaymentMethods(): Promise<CustomPaymentMethod[]> {
 }
 export const savePaymentMethod = (pm: CustomPaymentMethod) => update<CustomPaymentMethod[]>(PM, (a) => upsert(a, pm, byId));
 export const deletePaymentMethod = (id: string) => update<CustomPaymentMethod[]>(PM, (a) => without(a, id, byId));
+
+/** User-added categories only; built-ins live in lib/categories.ts. */
+export async function loadCategories(): Promise<CustomCategory[]> { return readJson<CustomCategory[]>(CT, []); }
+export const saveCategory = (c: CustomCategory) => update<CustomCategory[]>(CT, (a) => upsert(a, c, byId));
+export const deleteCategory = (id: string) => update<CustomCategory[]>(CT, (a) => without(a, id, byId));
 
 export async function loadLendings(): Promise<Lending[]> { return readJson<Lending[]>(LN, []); }
 export const saveLending = (l: Lending) => update<Lending[]>(LN, (a) => upsert(a, l, byId));
