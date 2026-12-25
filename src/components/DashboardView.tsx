@@ -228,8 +228,47 @@ export const DashboardView = forwardRef<HTMLDivElement, { group: Group }>(({ gro
                   <td colSpan={2} className="px-2 py-2 text-right">Balances</td>
                   <td />
                   {activeMembers.map((m) => {
-                    const bal = ledger.find((r) => r.memberId === m.id)?.finalBalance ?? 0;
-                    return <td key={m.id} className={`px-2 py-2 text-right tabular-nums ${bal > 0 ? "text-success" : bal < 0 ? "text-destructive" : "text-muted-foreground"}`}>{bal > 0 ? "+" : bal < 0 ? "-" : ""}{fmtMoney(Math.abs(bal), group.currency)}</td>;
+                    const ledgerRow = ledger.find((r) => r.memberId === m.id);
+                    const bal = ledgerRow?.finalBalance ?? 0;
+                    const spent = ledgerRow?.paid ?? 0;
+                    const owed = ledgerRow?.owed ?? 0;
+                    const advance = ledgerRow?.settled ?? 0;
+                    return (
+                      <td key={m.id} className={`px-2 py-2 text-right tabular-nums relative group`}>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <button type="button" className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity h-4 w-4 rounded-full text-muted-foreground hover:bg-secondary" title="Balance breakdown" aria-label="Balance details">
+                              <Info className="h-3 w-3" />
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[280px] text-xs leading-relaxed">
+                            <div className="space-y-2">
+                              <p className="font-semibold text-sm">{m.name}'s balance breakdown</p>
+                              <div className="space-y-1 text-muted-foreground">
+                                <div className="flex justify-between items-center">
+                                  <span>Individual spent</span>
+                                  <span className="text-success font-semibold">+{fmtMoney(spent, group.currency)}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span>Total advance</span>
+                                  <span className={`font-semibold ${advance >= 0 ? "text-success" : "text-destructive"}`}>{advance >= 0 ? "+" : ""}{fmtMoney(advance, group.currency)}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span>Trip share</span>
+                                  <span className="text-destructive font-semibold">-{fmtMoney(owed, group.currency)}</span>
+                                </div>
+                                <div className="border-t border-border/50 pt-1 mt-2 flex justify-between items-center">
+                                  <span className="font-semibold">Final balance</span>
+                                  <span className={`font-bold ${bal > 0 ? "text-success" : bal < 0 ? "text-destructive" : "text-muted-foreground"}`}>{bal > 0 ? "+" : bal < 0 ? "-" : ""}{fmtMoney(Math.abs(bal), group.currency)}</span>
+                                </div>
+                              </div>
+                              <p className="text-[10px] text-muted-foreground/70 italic mt-2">Total advance includes pre-advance and settlement adjustments.</p>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                        <span className={bal > 0 ? "text-success" : bal < 0 ? "text-destructive" : "text-muted-foreground"}>{bal > 0 ? "+" : bal < 0 ? "-" : ""}{fmtMoney(Math.abs(bal), group.currency)}</span>
+                      </td>
+                    );
                   })}
                 </tr>
               </tbody>
@@ -238,7 +277,8 @@ export const DashboardView = forwardRef<HTMLDivElement, { group: Group }>(({ gro
         )}
         <p className="mt-2 text-[11px] text-muted-foreground">
           Formula: Balance = Individual spent + Total advance - Spent per person.
-          <span className="block">For owner, Total advance includes owner extra advance (advance not yet paid back by members).</span>
+          <span className="block">For owner balance, Formula: Balance = Individual spent + Total advance(extra + his advance) - Spent per person - sum(pre Advance of members).</span>
+          Total advance includes owner extra advance (advance not yet paid back by members)
         </p>
       </section>
 

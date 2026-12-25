@@ -1,15 +1,27 @@
 import { PageHeader } from "@/components/PageHeader";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 interface StepProps {
   num: number;
   title: string;
   children: React.ReactNode;
-  image?: string;
+  imageBase?: string;
   alt?: string;
 }
 
-function Step({ num, title, children, image, alt }: StepProps) {
+function Step({ num, title, children, imageBase, alt }: StepProps) {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  const imagePath = imageBase ? `/screenshots/${isMobile ? "mobile" : "desktop"}/${imageBase}` : undefined;
+
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-card space-y-3">
       <div className="flex items-center gap-2">
@@ -19,10 +31,10 @@ function Step({ num, title, children, image, alt }: StepProps) {
         <h3 className="text-sm font-semibold">{title}</h3>
       </div>
       <div className="text-sm text-muted-foreground space-y-2">{children}</div>
-      {image && (
+      {imagePath && (
         <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
           <img
-            src={image}
+            src={imagePath}
             alt={alt ?? title}
             loading="lazy"
             className="w-full h-auto"
@@ -45,7 +57,7 @@ export default function HowToPage() {
           </p>
         </section>
 
-        <Step num={1} title="Set up your profile first" image="/screenshots/02-me-page.png" alt="Me tab showing profile, app lock and backup">
+        <Step num={1} title="Set up your profile first" imageBase="02-me-page.png" alt="Me tab showing profile, app lock and backup">
           <p>
             Open the <strong>Me</strong> tab and enter your display name (required), optional mobile and UPI ID. Tap <em>Save profile</em>.
           </p>
@@ -54,7 +66,7 @@ export default function HowToPage() {
           </p>
         </Step>
 
-        <Step num={2} title="Create or join a trip" image="/screenshots/04-create-trip.png" alt="Create trip dialog">
+        <Step num={2} title="Create or join a trip" imageBase="04-create-trip.png" alt="Create trip dialog">
           <p>
             From the <strong>Trips</strong> tab tap <strong>New</strong> → <em>Create</em>. Pick a name, emoji, currency, and visibility:
           </p>
@@ -65,7 +77,7 @@ export default function HowToPage() {
           <p>To join an existing trip, switch to the <em>Join</em> tab in the same dialog and paste the trip code shared by the owner.</p>
         </Step>
 
-        <Step num={3} title="Inside a trip" image="/screenshots/05-trip-detail.png" alt="Trip detail page">
+        <Step num={3} title="Inside a trip" imageBase="05-trip-detail.png" alt="Trip detail page">
           <p>
             The trip page shows total spent, sync status, and tabs for Expenses, Balances, Activity, Lending, Requests and Members. The big <strong>+</strong> button (bottom right) opens the expense dialog.
           </p>
@@ -74,7 +86,7 @@ export default function HowToPage() {
           </p>
         </Step>
 
-        <Step num={4} title="Add an expense" image="/screenshots/06-add-expense.png" alt="Add expense dialog">
+        <Step num={4} title="Add an expense" imageBase="06-add-expense.png" alt="Add expense dialog">
           <p>
             Enter description, amount, date and who paid. Pick a category and (optionally) attach a bill photo — it stays on your device and is sent peer-to-peer.
           </p>
@@ -86,7 +98,7 @@ export default function HowToPage() {
           </p>
         </Step>
 
-        <Step num={5} title="Understand balances formula" image="/screenshots/05-trip-detail.png" alt="Trip breakdown formula help">
+        <Step num={5} title="Understand balances formula" imageBase="05-trip-detail.png" alt="Trip breakdown formula help">
           <p>
             In <strong>Trip breakdown</strong>, each member follows one formula: <strong>Balance = Individual spent + Total advance - Spent per person</strong>.
           </p>
@@ -106,7 +118,7 @@ export default function HowToPage() {
           </p>
         </Step>
 
-        <Step num={7} title="Personal mode" image="/screenshots/03-personal-dashboard.png" alt="Personal dashboard">
+        <Step num={7} title="Personal mode" imageBase="03-personal-dashboard.png" alt="Personal dashboard">
           <p>
             Switch the sidebar toggle to <strong>Personal</strong> for a private expense tracker that is never synced to peers. You get a monthly dashboard, category chart, recent transactions, and a yearly overview.
           </p>
@@ -115,7 +127,7 @@ export default function HowToPage() {
           </p>
         </Step>
 
-        <Step num={8} title="Lock the app" image="/screenshots/08-passcode-setup.png" alt="Set passcode dialog">
+        <Step num={8} title="Lock the app" imageBase="08-passcode-setup.png" alt="Set passcode dialog">
           <p>
             On the Me tab, the <strong>App lock</strong> section lets you enable native biometric (Touch ID / Face ID / Windows Hello / Android fingerprint) or a 4–6 digit passcode.
           </p>
