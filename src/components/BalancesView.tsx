@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { ArrowDown, ArrowUp, ExternalLink, QrCode, Wallet, Clock } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, QrCode, Wallet, Clock, HelpCircle } from "lucide-react";
 import { Group, Member } from "@/lib/types";
 import { buildMemberLedger } from "@/lib/balances";
 import { fmtMoney } from "@/lib/format";
@@ -9,8 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/store/AppStore";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export function BalancesView({ group }: { group: Group }) {
+  const isMobile = useIsMobile();
   const { addSettlement, claimPayment, profile } = useApp();
   const owner = group.members.find((m) => m.id === group.ownerId) ?? group.members[0];
   const isOwner = owner?.id === profile.id;
@@ -46,6 +49,27 @@ export function BalancesView({ group }: { group: Group }) {
     });
     toast.success("Sent for owner verification");
   };
+
+  if (isMobile) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-accent/30 bg-accent/5 p-4">
+          <div className="flex items-start gap-3">
+            <HelpCircle className="h-5 w-5 shrink-0 text-accent mt-0.5" />
+            <div>
+              <p className="text-sm font-medium">Balances on mobile</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                On mobile, use <strong>Dashboard</strong> tab to see individual amounts and breakdowns, or check <strong>Requests</strong> tab for settlement verification.
+              </p>
+              <Link to="/how-to" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+                <HelpCircle className="h-3.5 w-3.5" /> View guide
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   /** Owner refunds extra-spent to a member directly (no claim needed). */
   const ownerRefund = (memberId: string, amount: number) => {
