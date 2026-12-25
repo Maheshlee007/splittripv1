@@ -53,3 +53,19 @@ pnpm android:run
 ```
 
 Debug: `chrome://inspect` attaches DevTools to the WebView.
+
+## Payment capture (Android only)
+
+Goal: when a UPI app or bank SMS says money went out, ask "add to expenses?".
+
+- `PaymentNotificationListener` (NotificationListenerService) reads other apps' notifications;
+  `SmsReceiver` reads incoming SMS. Both feed `PaymentCapture.handle()`.
+- `PaymentParser` is regex only: amount (`₹`, `Rs.`, `INR`), a debit word (paid/debited/sent…), payee
+  after "to / at / towards" or a VPA. Credits, refunds and OTPs are ignored. The same payment seen
+  twice within two minutes (app notification + bank SMS) is kept once. No AI; `PaymentParserTest` pins
+  the formats. If a bank's wording is missed, add a sample to the test and widen the regex.
+- Matches are queued in SharedPreferences and a notification "₹250 paid to Swiggy" is shown. Opening
+  the app shows `PaymentPrompt`: Personal expense / Add to trip / Skip. The Me page has a
+  "Payment capture" section for the three permissions and a "Test with sample text" button.
+- Permissions the user grants: Notification access (system settings page), SMS (runtime), and
+  Notifications on Android 13+. A sideloaded APK is fine; Play Store would refuse RECEIVE_SMS.

@@ -42,11 +42,11 @@ jobs:
           pnpm test
           pnpm build:android
 
-      - name: Debug APK
+      - name: Unit tests + debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

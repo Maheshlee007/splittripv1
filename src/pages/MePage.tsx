@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, Monitor, Pencil, User, Phone, AtSign, CheckCircle2, Download, Upload, ShieldAlert, BookOpen, Fingerprint, Lock, ShieldCheck } from "lucide-react";
+import { Sun, Moon, Monitor, Pencil, User, Phone, AtSign, CheckCircle2, Download, Upload, ShieldAlert, BookOpen, Fingerprint, Lock, ShieldCheck, Bell } from "lucide-react";
+import { isNative } from "@/lib/native";
+import { PaymentListener, type CaptureStatus } from "@/lib/payment-listener";
 import { downloadBackup, restoreBackup } from "@/lib/backup";
 import { toast } from "sonner";
 import {
@@ -179,6 +181,7 @@ export default function MePage() {
         </section>
 
         <BackupSection />
+        <PaymentCaptureSection />
 
         <section className="space-y-2 rounded-2xl border border-border bg-card p-4 shadow-card">
           <h3 className="text-sm font-semibold">Help</h3>
@@ -203,6 +206,56 @@ export default function MePage() {
         </section>
       </div>
     </>
+  );
+}
+
+/** Android app only: permissions for reading payment notifications / SMS, plus a dry-run test. */
+function PaymentCaptureSection() {
+  const [st, setSt] = useState<CaptureStatus | null>(null);
+  const [sample, setSample] = useState("Paid ₹250 to Swiggy via UPI");
+  const refresh = () => PaymentListener.status().then(setSt).catch(() => {});
+  useEffect(() => {
+    if (!isNative) return;
+    refresh();
+    const onVis = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+  if (!isNative) return null;
+
+  const row = (label: string, ok: boolean, action: () => void, cta: string) => (
+    <div className="flex items-center justify-between gap-3 text-sm">
+      <span className="flex items-center gap-1.5">{ok ? <CheckCircle2 className="h-4 w-4 text-success" /> : <ShieldAlert className="h-4 w-4 text-warning" />}{label}</span>
+      {!ok && <Button size="sm" variant="secondary" onClick={action}>{cta}</Button>}
+    </div>
+  );
+  const runTest = async () => {
+    const r = await PaymentListener.test({ text: sample });
+    if (r.matched) toast.success(`Detected ₹${r.amount} to ${r.payee} — check the prompt`);
+    else toast.error("Not recognised as a payment");
+  };
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
+      <div className="flex items-center gap-2">
+        <Bell className="h-4 w-4 text-primary" />
+        <h3 className="text-sm font-semibold">Payment capture</h3>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        When GPay, PhonePe, Paytm or your bank reports a payment, SplitTrip asks whether to add it as an expense. Everything stays on this device.
+      </p>
+      {st && (
+        <div className="space-y-2">
+          {row("Notification access (payment apps)", st.notificationAccess, () => PaymentListener.openNotificationAccess(), "Open settings")}
+          {row("Read SMS (bank alerts)", st.sms === "granted", () => PaymentListener.requestSms().then(setSt), "Allow")}
+          {row("Show notifications", st.notifications === "granted", () => PaymentListener.requestNotifications().then(setSt), "Allow")}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Input value={sample} onChange={(e) => setSample(e.target.value)} className="h-9 text-xs" />
+        <Button size="sm" variant="secondary" onClick={runTest}>Test</Button>
+      </div>
+    </section>
   );
 }
 

@@ -9,6 +9,7 @@ import { ReloadPrompt } from "@/components/ReloadPrompt";
 import { InstallPromptToast } from "@/components/InstallPromptToast";
 import { AppLockProvider } from "@/components/AppLock";
 import AppShell from "@/components/AppShell";
+import { PaymentPrompt } from "@/components/PaymentPrompt";
 import TripsPage from "@/pages/TripsPage";
 import GroupPage from "@/pages/GroupPage";
 import TripPickerPage from "@/pages/TripPickerPage";
@@ -51,6 +52,7 @@ const App = () => (
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <PaymentPrompt />
           </BrowserRouter>
           <ReloadPrompt />
           <InstallPromptToast />

@@ -24,6 +24,22 @@
 
         </activity>
 
+        <service
+            android:name=".PaymentNotificationListener"
+            android:label="SplitTrip payment capture"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".SmsReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -40,5 +56,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- QR scanning + bill photos (html5-qrcode uses getUserMedia inside the WebView) -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Payment capture: bank/UPI SMS and other apps' notifications -> "add to expenses?" prompt -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
