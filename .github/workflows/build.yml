@@ -1,0 +1,75 @@
+name: build
+
+on:
+  push:
+    branches: [feature-capacitor-android, main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A branch push and a tag push of the same commit both refresh "latest"; run them one after another.
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Web bundle (tests + vite build --mode native + cap sync)
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build:android
+
+      - name: Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Tag push (v1.2.3): a versioned release whose notes are the annotated tag message.
+      - name: Publish versioned release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "splittrip-$TAG.apk"
+          gh release create "$TAG" "splittrip-$TAG.apk" --title "SplitTrip $TAG" --notes-from-tag \
+            || gh release create "$TAG" "splittrip-$TAG.apk" --title "SplitTrip $TAG" --generate-notes \
+            || gh release upload "$TAG" "splittrip-$TAG.apk" --clobber
+
+      # Every build also refreshes the rolling "latest" release:
+      #   https://github.com/<user>/<repo>/releases/download/latest/app-debug.apk
+      - name: Refresh "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Auto-built APK" --prerelease
+          gh release upload latest android/app/build/outputs/apk/debug/app-debug.apk --clobber

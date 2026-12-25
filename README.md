@@ -74,3 +74,13 @@ It includes concise setup and troubleshooting steps.
 
 `pnpm build:android` then `pnpm android:open`. Needs JDK 21 + Android Studio.
 Design and details: [docs/superpowers/specs/2026-12-26-capacitor-android-design.md](docs/superpowers/specs/2026-12-26-capacitor-android-design.md).
+
+### Releases
+
+- Push to `feature-capacitor-android` or `main` → `.github/workflows/build.yml` builds a debug APK and refreshes the rolling `latest` release.
+- Push an annotated tag `vX.Y.Z` → a versioned release `SplitTrip vX.Y.Z` with `splittrip-vX.Y.Z.apk`. Older releases stay for rollback.
+
+```
+git tag -a v0.1.0 -m "first Android build"
+git push origin v0.1.0
+```
