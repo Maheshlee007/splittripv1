@@ -53,7 +53,7 @@ jobs:
           test -n "$KEYSTORE_BASE64" || { echo "::error::Signing secrets are missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           chmod +x gradlew
-          ./gradlew testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
           rm "$KEYSTORE_FILE"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
