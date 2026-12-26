@@ -77,7 +77,7 @@ function PromptDialog({ payment, more, onDone, onLater }: { payment: PendingPaym
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onLater(); }}>
-      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-sm" onOpenAutoFocus={(e) => e.preventDefault() /* no keyboard until the name is tapped */}>
         <DialogHeader>
           <DialogTitle>Add {fmtMoney(payment.amount, currency)}?</DialogTitle>
           <DialogDescription>Detected from {source}.{more > 0 && ` ${more} more waiting.`}</DialogDescription>
