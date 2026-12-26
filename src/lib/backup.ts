@@ -74,10 +74,9 @@ export async function restoreBackup(file: File): Promise<{
   for (const g of data.groups) await saveGroup(g);
   let personalCount = 0;
   if (Array.isArray(data.personalExpenses)) {
-    for (const e of data.personalExpenses) {
-      await savePersonalExpense(e);
-      personalCount++;
-    }
+    // All at once: the Android store then writes them in a single transaction.
+    await Promise.all(data.personalExpenses.map(savePersonalExpense));
+    personalCount = data.personalExpenses.length;
   }
   let budgetCount = 0;
   if (Array.isArray(data.personalBudgets)) {
@@ -102,10 +101,8 @@ export async function restoreBackup(file: File): Promise<{
   }
   let lendingCount = 0;
   if (Array.isArray(data.lendings)) {
-    for (const l of data.lendings) {
-      await saveLending(l);
-      lendingCount++;
-    }
+    await Promise.all(data.lendings.map(saveLending));
+    lendingCount = data.lendings.length;
   }
   return {
     groups: data.groups.length,

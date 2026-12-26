@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { customAlphabet, nanoid } from "nanoid";
 import { ActivityItem, Expense, ExpenseRequest, Group, Member, Profile, Settlement, Split, SplitMode } from "@/lib/types";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { toast } from "sonner";
+import { isNative } from "@/lib/native";
 import { loadGroups, loadProfile, loadTheme, saveGroup, saveProfile, saveTheme, deleteGroup, ThemePref } from "@/lib/storage";
 
 const codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -53,7 +56,7 @@ interface AppStoreValue {
   myRole: (groupId: string) => Member["role"] | undefined;
   setBroadcaster: (fn: ((g: Group) => void) | null) => void;
   setKickCaster: (fn: ((target: string, kicker: string) => void) | null) => void;
-  handleRemoteGroup: (incoming: Group) => void;
+  handleRemoteGroup: (incoming: Group, senderId?: string) => void;
   handleRemoteKick: (groupId: string, memberId: string, kickerId: string) => void;
   handleTripEnded: (groupId: string) => void;
   setTripPeers: (groupId: string, activeMembers: string[]) => void;
@@ -119,7 +122,11 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       setGroups(gs);
       if (!p) await saveProfile(prof);
       setReady(true);
-    })();
+    })().catch((e) => {
+      // Stay on the loading screen: carrying on would save a new, empty profile over the real one.
+      console.error("[SplitTrip] load failed", e);
+      toast.error("Couldn't open your saved data. Nothing was deleted. Restart the app.", { duration: Infinity });
+    });
   }, []);
 
   // system theme listener
@@ -151,6 +158,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     };
 
     changePwaThemeColor(resolvedTheme === "dark" ? "#99ff33" : "#F96915");
+    if (isNative) void SystemBars.setStyle({ style: resolvedTheme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
   }, [resolvedTheme]);
 
   const broadcasterRef = useRef<((g: Group) => void) | null>(null);
@@ -159,7 +167,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const setBroadcaster = useCallback((fn: ((g: Group) => void) | null) => { broadcasterRef.current = fn; }, []);
   const setKickCaster = useCallback((fn: ((t: string, k: string) => void) | null) => { kickCasterRef.current = fn; }, []);
 
-  const handleRemoteGroup = useCallback((incoming: Group) => {
+  const handleRemoteGroup = useCallback((incoming: Group, senderId?: string) => {
     setGroups((curr) => {
       const idx = curr.findIndex((g) => g.id === incoming.id);
       if (idx === -1) {
@@ -167,7 +175,15 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         saveGroup(merged);
         return [...curr, merged];
       }
-      const merged = ensureMe(mergeGroups(curr[idx], sanitizeIncomingForProfile(incoming, curr[idx], profile)), profile);
+      const local = curr[idx];
+      const sender = local.members.find((m) => m.id === senderId);
+      const iOwn = local.ownerId === profile.id;
+      // Someone the owner hasn't approved may only announce themselves, not change the trip.
+      const accepted = iOwn && senderId && (!sender || sender.status === "pending")
+        ? { ...local, members: incoming.members.filter((m) => m.id === senderId) }
+        : sanitizeIncomingForProfile(incoming, local, profile);
+      const mayApprove = !iOwn || (sender?.role === "admin" && sender.status !== "pending");
+      const merged = ensureMe(mergeGroups(local, accepted, profile.id, mayApprove), profile);
       saveGroup(merged);
       const next = [...curr];
       next[idx] = merged;
@@ -178,6 +194,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const handleRemoteKick = useCallback((groupId: string, memberId: string, kickerId: string) => {
     if (memberId !== profile.id) return;
     const g = groupsRef.current.find((x) => x.id === groupId);
+    if (g?.ownerId === profile.id) return; // nobody can remove the owner
     if (g) {
       const kicker = g.members.find((m) => m.id === kickerId);
       if (!kicker || (kicker.role !== "owner" && kicker.role !== "admin")) {
@@ -195,13 +212,14 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleTripEnded = useCallback((groupId: string) => {
+    if (groupsRef.current.find((x) => x.id === groupId)?.ownerId === profile.id) return; // only the owner ends a trip
     setGroups((curr) => {
       const next = curr.map((g) => (g.id === groupId ? { ...g, archived: true, archivedAt: Date.now() } : g));
       const tg = next.find((g) => g.id === groupId);
       if (tg) persist(tg);
       return next;
     });
-  }, [persist]);
+  }, [persist, profile.id]);
 
   const setTripPeers = useCallback((groupId: string, activeMembers: string[]) => {
     setPeers((p) => ({ ...p, [groupId]: activeMembers }));
@@ -695,10 +713,11 @@ export function useApp() {
   return v;
 }
 
-/** Merge two snapshots of the same group: union by id, prefer newer updatedAt.
- *  Security: role/status are LOCKED to local values when a local member exists,
- *  so a peer cannot promote themselves via a crafted snapshot. */
-function mergeGroups(a: Group, b: Group): Group {
+/** Merge a peer's snapshot (b) into ours (a): union by id, prefer newer updatedAt.
+ *  Security: a known member's role is always the local one, and our own contact details are never
+ *  taken from a peer. Unless mayApprove, the peer can't approve anyone and members it adds start as pending. */
+export function mergeGroups(a: Group, b: Group, meId: string, mayApprove: boolean): Group {
+  const known = new Set(a.members.map((m) => m.id));
   // For name/emoji/currency: prefer the version from the side that has the real owner data,
   // or the one that doesn't look like a placeholder "Trip XXXXX"
   const aIsPlaceholder = /^Trip [A-Z0-9]{4,8}$/.test(a.name);
@@ -723,17 +742,17 @@ function mergeGroups(a: Group, b: Group): Group {
     inviteToken: a.inviteToken || b.inviteToken,
     archived: a.archived ?? b.archived,
     archivedAt: a.archivedAt ?? b.archivedAt,
-    members: mergeBy(a.members, b.members, (m) => m.id, (x, y) => ({
+    members: mergeBy(a.members, mayApprove ? b.members : b.members.map((m) => (known.has(m.id) ? m : { ...m, role: "member" as const, status: "pending" as const })), (m) => m.id, (x, y) => ({
       ...y,
       ...x,
       // role: local wins (prevents privilege escalation via crafted snapshot)
       role: x.role,
       // status: "active" wins over "pending" (owner approval propagates to member)
-      status: y.status === "active" ? "active" : x.status ?? y.status,
+      status: mayApprove && y.status === "active" ? "active" : x.status ?? y.status,
       // contact info: prefer freshest non-empty
       name: pickMemberName(x.name, y.name),
-      upiId: x.upiId ?? y.upiId,
-      phone: x.phone ?? y.phone,
+      upiId: x.id === meId ? x.upiId : x.upiId ?? y.upiId,
+      phone: x.id === meId ? x.phone : x.phone ?? y.phone,
     })),
     expenses: mergeBy(a.expenses, b.expenses, (m) => m.id, (x, y) => (y.updatedAt > x.updatedAt ? y : x)),
     requests: mergeBy(a.requests, b.requests, (m) => m.id, (x, y) =>

@@ -7,6 +7,7 @@ import {
 } from "@/lib/storage";
 import { initCategories, isExcludedCategory, useCategories } from "@/lib/categories";
 import { setPaymentMethodRegistry } from "@/lib/personal-utils";
+import { toast } from "sonner";
 
 interface PersonalState {
   expenses: PersonalExpense[];
@@ -49,6 +50,9 @@ export function PersonalStoreProvider({ children }: { children: ReactNode }) {
       setLendings(lends.sort((a, b) => b.createdAt - a.createdAt));
       setPaymentMethods(pms);
       setLoading(false);
+    }).catch((e) => {
+      console.error("[SplitTrip] load failed", e);
+      toast.error("Couldn't open your saved expenses. Nothing was deleted. Restart the app.", { duration: Infinity });
     });
   }, []);
 

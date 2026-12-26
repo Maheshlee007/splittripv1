@@ -1,5 +1,6 @@
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { toast } from "sonner";
 import { isNative } from "./native";
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -13,8 +14,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 /**
  * Hand a generated file to the user. `data` is a Blob or a data URL.
- * Web: browser download. Native: write to the app cache and open the system
- * share sheet (Files, Drive, WhatsApp...), since <a download> does nothing in a WebView.
+ * Web: browser download. Native: keep a copy in Documents/SplitTrip, which survives uninstalling
+ * the app, and open the system share sheet, since <a download> does nothing in a WebView.
  */
 export async function saveFile(data: Blob | string, filename: string): Promise<void> {
   if (!isNative) {
@@ -27,11 +28,11 @@ export async function saveFile(data: Blob | string, filename: string): Promise<v
     return;
   }
   const dataUrl = typeof data === "string" ? data : await blobToDataUrl(data);
-  const { uri } = await Filesystem.writeFile({
-    path: filename,
-    data: dataUrl.slice(dataUrl.indexOf(",") + 1),
-    directory: Directory.Cache,
-  });
+  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  // Fails when the user refuses storage access (Android 8-10) or a previous install owns a file of that name; sharing still works.
+  await Filesystem.writeFile({ path: `SplitTrip/${filename}`, data: base64, directory: Directory.Documents, recursive: true })
+    .then(() => toast.success(`Saved to Documents/SplitTrip/${filename}`), (e) => console.warn("[SplitTrip] no copy in Documents", e));
+  const { uri } = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
   try { await Share.share({ title: filename, files: [uri] }); } catch { /* user closed the sheet */ }
 }
 

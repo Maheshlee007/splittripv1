@@ -1,5 +1,6 @@
 import { safeParseGroup } from "./schema";
 import { Group } from "./types";
+import { createReceiver, sendMessage } from "./p2p-message";
 
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: "stun:stun.l.google.com:19302" },
@@ -17,12 +18,15 @@ export interface OfflineCallbacks {
 }
 
 function setupDataChannel(dc: RTCDataChannel, groupId: string, cb: OfflineCallbacks) {
+  const receive = createReceiver();
   dc.onmessage = (ev) => {
     try {
-      const data = JSON.parse(ev.data);
+      const raw = receive(ev.data);
+      if (!raw) return;
+      const data = JSON.parse(raw);
       if (data?.type === "snapshot" && data.group) {
         const parsed = safeParseGroup(data.group);
-        if (parsed.success) cb.onRemoteGroup(parsed.data as Group);
+        if (parsed.success && parsed.data.id === groupId) cb.onRemoteGroup(parsed.data as Group);
       } else if (data?.type === "kick" && data.memberId && data.kickerId) {
         cb.onRemoteKick(groupId, data.memberId, data.kickerId);
       }
@@ -33,7 +37,7 @@ function setupDataChannel(dc: RTCDataChannel, groupId: string, cb: OfflineCallba
 function bindOfflineBroadcaster(cb: OfflineCallbacks) {
   cb.setBroadcaster((g: Group) => {
     if (activeDc?.readyState === "open") {
-      try { activeDc.send(JSON.stringify({ type: "snapshot", group: g })); } catch {}
+      try { sendMessage(activeDc, JSON.stringify({ type: "snapshot", group: g })); } catch (e) { console.warn("[offline-sync] snapshot not sent", e); }
     }
   });
   cb.setKickCaster((targetId: string, kickerId: string) => {

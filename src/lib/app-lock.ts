@@ -24,10 +24,10 @@ const LS_RP_ID = "splittrip:lock:rpId";
 const SS_UNLOCKED = "splittrip:lock:unlocked";
 /** Wall-clock timestamp when the tab was last hidden (sessionStorage). */
 const SS_HIDDEN_AT = "splittrip:lock:hiddenAt";
-/** Failed passcode attempt counter (sessionStorage). */
-const SS_PIN_ATTEMPTS = "splittrip:lock:pinAttempts";
-/** Earliest timestamp the next attempt is allowed (sessionStorage). */
-const SS_PIN_LOCK_UNTIL = "splittrip:lock:pinLockUntil";
+/** Failed passcode attempt counter. In localStorage so that restarting the app does not reset it. */
+const LS_PIN_ATTEMPTS = "splittrip:lock:pinAttempts";
+/** Earliest timestamp the next attempt is allowed. */
+const LS_PIN_LOCK_UNTIL = "splittrip:lock:pinLockUntil";
 
 /** Grace period: if tab was hidden for less than this many ms, skip re-auth. */
 export const RELOCK_GRACE_MS = 30_000;
@@ -48,8 +48,8 @@ export function markUnlocked(): void {
   try {
     sessionStorage.setItem(SS_UNLOCKED, "1");
     sessionStorage.removeItem(SS_HIDDEN_AT);
-    sessionStorage.removeItem(SS_PIN_ATTEMPTS);
-    sessionStorage.removeItem(SS_PIN_LOCK_UNTIL);
+    localStorage.removeItem(LS_PIN_ATTEMPTS);
+    localStorage.removeItem(LS_PIN_LOCK_UNTIL);
   } catch { /* noop */ }
 }
 
@@ -83,8 +83,8 @@ export interface RateLimitState {
 
 export function getPinRateLimit(): RateLimitState {
   try {
-    const attempts = parseInt(sessionStorage.getItem(SS_PIN_ATTEMPTS) || "0", 10) || 0;
-    const until = parseInt(sessionStorage.getItem(SS_PIN_LOCK_UNTIL) || "0", 10) || 0;
+    const attempts = parseInt(localStorage.getItem(LS_PIN_ATTEMPTS) || "0", 10) || 0;
+    const until = parseInt(localStorage.getItem(LS_PIN_LOCK_UNTIL) || "0", 10) || 0;
     const cooldownMs = Math.max(0, until - Date.now());
     return { attempts, cooldownMs };
   } catch { return { attempts: 0, cooldownMs: 0 }; }
@@ -92,15 +92,15 @@ export function getPinRateLimit(): RateLimitState {
 
 function recordPinFailure(): RateLimitState {
   try {
-    const attempts = (parseInt(sessionStorage.getItem(SS_PIN_ATTEMPTS) || "0", 10) || 0) + 1;
-    sessionStorage.setItem(SS_PIN_ATTEMPTS, String(attempts));
+    const attempts = (parseInt(localStorage.getItem(LS_PIN_ATTEMPTS) || "0", 10) || 0) + 1;
+    localStorage.setItem(LS_PIN_ATTEMPTS, String(attempts));
     // Exponential back-off starting after 5 failed attempts:
     // attempt 6 = 5 s, 7 = 10 s, 8 = 20 s, 9 = 40 s, 10+ = 60 s (capped).
     let cooldownMs = 0;
     if (attempts >= 5) {
       const overflow = attempts - 5;
       cooldownMs = Math.min(60_000, 5_000 * Math.pow(2, overflow));
-      sessionStorage.setItem(SS_PIN_LOCK_UNTIL, String(Date.now() + cooldownMs));
+      localStorage.setItem(LS_PIN_LOCK_UNTIL, String(Date.now() + cooldownMs));
     }
     return { attempts, cooldownMs };
   } catch { return { attempts: 0, cooldownMs: 0 }; }

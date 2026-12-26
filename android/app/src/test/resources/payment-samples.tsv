@@ -1,0 +1,70 @@
+# amount<TAB>payee<TAB>message. Amount "-" means the message must be ignored.
+# UPI apps
+250	Swiggy	Payment successful. You paid ₹250 to Swiggy using UPI.
+1249.50	Zomato Ltd	Paid ₹1,249.50 to Zomato Ltd. Txn ID T2312
+250	Swiggy	Paid ₹250 to Swiggy via UPI
+120	Ravi Kumar	₹120 paid to Ravi Kumar. Debited from HDFC Bank 1234.
+75	Tea Stall	Sent ₹75 to Tea Stall
+# Bank SMS: UPI
+500	Bigbazaar	Your A/c XX1234 is debited by Rs.500.00 on 26-12-26 to VPA bigbazaar@ybl (UPI Ref no 1234). -HDFC Bank
+1200	Rahul Sharma	INR 1200 debited from A/c 9876 and credited to Rahul Sharma via UPI
+80	Payment	Rs 80 debited for UPI txn
+250	SWIGGY	Sent Rs.250.00 From HDFC Bank A/C *1234 To SWIGGY On 26/12/26 Ref 123456789012 Not You? Call 18002586161/SMS BLOCK UPI to 7308080808
+250	SWIGGY	Dear UPI user A/C X1234 debited by 250.0 on date 26Dec26 trf to SWIGGY Refno 123456789012. If not u? call 1800111109. -SBI
+598.10	Dominos Pizza	ICICI Bank Acct XX280 debited for Rs 598.10 on 02-Jun-26; Dominos Pizza credited. UPI:207554339160. Call 18002662 for dispute. SMS BLOCK 280 to 9215676766
+80	VARISH	A/c X0298 debited INR 80.00 Dt 20-05-26 21:25:48 to VARISH thru UPI:650693182061.Bal INR 165.00 Not u?Fwd this SMS to 9264092640 to block UPI.-PNB
+141.50	ABHISHEK PANWA	A/c X0298 debited INR 141.50 Dt 28-05-26 00:51:33 to ABHISHEK PANWA thru UPI:002507445616.Bal INR 263.50 Not u?Fwd this SMS to 9264092640-PNB
+450	BIGBASKET	Rs.450.00 debited from A/c XX1234 on 15-APR for UPI/412839-BIGBASKET
+250	SWIGGY	INR 250.00 debited A/c no. XX1234 26-12-26, 10:11:12 UPI/P2M/123456789012/SWIGGY Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank
+120	OLA-CABS	INR 120 spent on UPI to OLA-CABS ref 339400 on 15-Apr
+250	Swiggy	Rs.250 Dr. from A/C XXXXXX1234 and Cr. to swiggy@ybl. Ref:123456789012. AvlBal:Rs1000(2026:12:26 10:11:12). Not you? Call 18005700-BOB
+250	Payment	A/c *1234 Debited for Rs:250.00 on 26-12-2026 10:11:12 by Mob Bk ref no 123456789012 Avl Bal Rs:1000.00. If not you, Call 1800222243 -Union Bank of India
+# Bank SMS: cards, cash, EMI, transfers
+967	McDonald's India	You've spent Rs. 967 at McDonald's India on 03-08-2024.
+450	AMAZON	INR 450.00 spent using ICICI Bank Card XX1234 on 26-Dec-26 on AMAZON. Avl Limit: INR 50,000.00. If not you, call 1800 2662/SMS BLOCK 1234 to 9215676766.
+450	BIG BAZAAR	Rs.450 spent on HDFC Bank Card x1234 at BIG BAZAAR on 2026-12-26:10:11:12. Not You? Call 18002586161
+450	FLIPKART	Spent INR 450 Axis Bank Card no. XX1234 26-12-26 10:11:12 IST at FLIPKART Avl Limit: INR 50000 Not you? SMS BLOCK 1234 to 919951860002
+61126	SBI ATM MG Road	INR Rs. 61,126 withdrawn from account 9143 at SBI ATM MG Road on 03 Sep 2023. available bal 222,642.
+9919	ANNA AQUA	Dear Customer, Rs.9919 debited from a/c **8918 on Dec 12 towards ANNA AQUA. Net Bal: Rs 343,125.
+44187	Ajio	Your SBI account 3375 is debited for Rs 44,187 towards Ajio. RRN 676148540.
+659	Decathlon India	Your a/c 7909 has been debited by Rs.659.00 on Aug 13, 2025 at Decathlon India. Bal: ₹158797.
+9063	HDFC Bank loan	EMI of Rs. 9063.00 debited from Acc 8720 towards HDFC Bank loan on 30/12/22. Avl Bal: Rs. 447,165.
+45348	Decathlon India	paid Rs. 45,348 to Decathlon India ref: RRN 563585128 bal Balance: ₹33253
+5502	More Supermarket	paid 5,502.00 to More Supermarket ref: txn id 47447660 bal Bal: ₹264658
+24274	Sureshnair	Sent Rs.24274.00 From Axis Bank A/C *3489 To sureshnair@okicici On 06/06/26 Ref 510448745177
+10858	AMAZON	UPI Mandate: Sent Rs.10858.00 from HDFC Bank A/c 1070 To AMAZON 23/12/24 Ref 845020643360 Not You? Call 18002586161
+489152	Ashwinpatel	IMPS of Rs 489152 from A/c **6935 to ashwinpatel@okicici (Card ending 6182) on 15th Feb. Trans ID 110681374. Bal: Rs.365746.
+41681	Trader	trnsctn of ₹41681 done at trader@ybl on Today Net Bal: Rs 59,978.
+# Money coming in
+-		Rs.3000 credited to your A/c XX1234 by UPI from Ravi
+-		You received ₹500 from Anu
+-		Rahul paid you ₹500
+-		Rahul sent you ₹500 on Google Pay
+-		Your a/c **9464 is credited with Rs 40,019 on 24th Mar. Info: priyasharma@ybl. Avl Bal: INR 34,190.
+-		Credit Alert! INR 280,173 credited to Acct ending 2578 on Feb 18, 2025 from VPA brijesh.sharma@okaxis (UPI TID: 116652175)
+-		A/c X0298 credited for INR 593.00 on 30-05-26 19:01:10 by ABHISHEK PANWA thru UPI.AvlBal INR 856.50-PNB
+-		Dear SBI UPI User, ur A/c4979 credited with Rs387877.00 on 20Jan24 against reversal of txn (Ref no 203460874294)
+-		Refund ₹40,103.00 processed for RRN 784684088 to Card 5729. Remaining: 331819.
+-		NEFT credit of 154450.00 to Acct 4891 from Varsha More on 22nd Sep. txn id 574833305. Bal: Rs. 196421.
+-		Congratulations! You received INR 21,702.00 cashback for your purchase at Starbucks.
+-		Rs.18,541 added to PhonePe wallet from Federal Bank account 4800. Balance: ₹335,740.
+-		Payment of Rs.5000 received towards your HDFC Bank Credit Card ending 1234
+# Not a completed payment
+-		123456 is your OTP for payment of Rs.999. Do not share.
+-		Payment of ₹250 to Swiggy failed. Any money debited will be returned.
+-		Your payment of Rs.250 at AMAZON was declined due to insufficient funds
+-		Rs.250 debited from A/c XX1234 has been reversed on 26-12-26
+-		Swiggy has requested ₹500. Pay now
+-		Rs.199 will be debited from your A/c on 28-Dec for Netflix autopay
+-		Standing Instruction set for Rs.5090.00 to Zee5 from Paytm Payments Bank **8654. Ref: 7be054cd8fb394d5. Not you? Call 18002586161.
+-		Your Credit Card statement is ready. Min due: INR 268. Total due: INR 51138. Pay by 15-Jun.
+-		Your electricity bill of Rs.1,240 is due on 30-Dec. Pay via UPI to avoid late fee.
+-		Reminder: EMI of Rs.5000 for loan XX12 to be paid by 5th Jan
+-		Get Rs.150 OFF on your next payment to Zomato
+-		Dear Customer, you are eligible for a pre-approved loan of Rs.31800.00. Amount will be credited instantly. Apply now!
+-		CONGRATULATIONS! Your mobile number has won a lottery of ₹108,062. Click to claim: http://reward-claim.net
+-		Dear customer, your A/c **1116 balance is Curr Bal: INR 495,919 as of today.
+-		Hey, did you pay the hotel yet?
+-		Your order has been shipped
+-		Dear Passenger, your ticket PNR 1454825764 has been cancelled. Refund will be processed in 5-7 working days. -IRCTC
+250	SWIGGY	Dear UPI user A/C X1234 debited by Rs250.0 on date 26Dec26 trf to SWIGGY Refno 123456789012. -SBI

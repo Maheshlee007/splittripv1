@@ -14,13 +14,14 @@ public class SmsReceiver extends BroadcastReceiver {
         SmsMessage[] msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent);
         if (msgs == null || msgs.length == 0) return;
         StringBuilder body = new StringBuilder();
-        String from = null;
+        String from = "";
         for (SmsMessage m : msgs) {
             if (m == null) continue;
-            if (from == null) from = m.getDisplayOriginatingAddress();
+            if (from.isEmpty() && m.getDisplayOriginatingAddress() != null) from = m.getDisplayOriginatingAddress();
             if (m.getMessageBody() != null) body.append(m.getMessageBody());
         }
-        if (body.length() == 0) return;
-        PaymentCapture.handle(context.getApplicationContext(), "sms:" + (from == null ? "" : from), body.toString());
+        // Banks send from a name such as VM-HDFCBK. A text from a phone number is a person, not a payment alert.
+        if (body.length() == 0 || from.replaceAll("[\\s\\-]", "").matches("\\+?\\d{10,}")) return;
+        PaymentCapture.handle(context.getApplicationContext(), "sms", body.toString());
     }
 }

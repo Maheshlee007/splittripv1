@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 .agents
 .env
+# emulator test output, signing keys
+smoke/
+*.p12
+*.keystore
+*.jks

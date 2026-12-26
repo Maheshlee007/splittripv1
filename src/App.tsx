@@ -14,7 +14,7 @@ import TripsPage from "@/pages/TripsPage";
 import GroupPage from "@/pages/GroupPage";
 import TripPickerPage from "@/pages/TripPickerPage";
 import MePage from "@/pages/MePage";
-import PersonalLayout from "@/pages/PersonalLayout";
+import { PersonalStoreProvider } from "@/store/PersonalStore";
 import PersonalDashboardPage from "@/pages/PersonalDashboardPage";
 import PersonalExpensesPage from "@/pages/PersonalExpensesPage";
 import MonthDetailPage from "@/pages/MonthDetailPage";
@@ -32,6 +32,7 @@ const App = () => (
       <AppStoreProvider>
         <ConfirmProvider>
           <AppLockProvider>
+          <PersonalStoreProvider>
           <BrowserRouter>
             <Routes>
               <Route element={<AppShell />}>
@@ -43,7 +44,7 @@ const App = () => (
                 <Route path="/me" element={<MePage />} />
                 <Route path="/how-to" element={<HowToPage />} />
                 {/* Personal mode routes */}
-                <Route path="/personal" element={<PersonalLayout />}>
+                <Route path="/personal">
                   <Route index element={<PersonalDashboardPage />} />
                   <Route path="expenses" element={<PersonalExpensesPage />} />
                   <Route path="expenses/:year/:month" element={<MonthDetailPage />} />
@@ -54,6 +55,7 @@ const App = () => (
             </Routes>
             <PaymentPrompt />
           </BrowserRouter>
+          </PersonalStoreProvider>
           <ReloadPrompt />
           <InstallPromptToast />
           </AppLockProvider>

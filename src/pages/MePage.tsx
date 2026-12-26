@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon, Monitor, Pencil, User, Phone, AtSign, CheckCircle2, Download, Upload, ShieldAlert, BookOpen, Fingerprint, Lock, ShieldCheck, Bell } from "lucide-react";
-import { isNative } from "@/lib/native";
+import { isNative, launchMode as savedLaunchMode } from "@/lib/native";
 import { PaymentListener, type CaptureStatus } from "@/lib/payment-listener";
 import { downloadBackup, restoreBackup } from "@/lib/backup";
 import { toast } from "sonner";
@@ -35,7 +35,7 @@ export default function MePage() {
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [upi, setUpi] = useState(profile.upiId ?? "");
   const [launchMode, setLaunchMode] = useState<"group" | "personal">(
-    () => (localStorage.getItem("splittrip:default-mode") as "group" | "personal") || "group"
+    () => savedLaunchMode() ?? "group"
   );
 
   useEffect(() => {
@@ -198,11 +198,13 @@ export default function MePage() {
         <section className="space-y-2 rounded-2xl border border-border bg-card p-4 shadow-card lg:col-span-2">
           <h3 className="text-sm font-semibold">About SplitTrip</h3>
           <p className="text-xs text-muted-foreground">
-            Local-first, peer-to-peer expense tracking. No backend, no accounts. Your data stays on your device (IndexedDB + localStorage fallback) and syncs directly with other members via WebRTC when you're online.
+            Local-first, peer-to-peer expense tracking. No backend, no accounts. Your data stays on your device ({isNative ? "SQLite database, plus your own Google backup if it is on" : "IndexedDB + localStorage fallback"}) and syncs directly with other members via WebRTC when you're online.
           </p>
-          <p className="text-xs text-muted-foreground">
-            Tip: install this app to your home screen for the best experience.
-          </p>
+          {!isNative && (
+            <p className="text-xs text-muted-foreground">
+              Tip: install this app to your home screen for the best experience.
+            </p>
+          )}
         </section>
       </div>
     </>
@@ -231,7 +233,7 @@ function PaymentCaptureSection() {
   );
   const runTest = async () => {
     const r = await PaymentListener.test({ text: sample });
-    if (r.matched) toast.success(`Detected ₹${r.amount} to ${r.payee} — check the prompt`);
+    if (r.matched) toast.success(`Detected ₹${r.amount} to ${r.payee}`);
     else toast.error("Not recognised as a payment");
   };
 
@@ -242,13 +244,21 @@ function PaymentCaptureSection() {
         <h3 className="text-sm font-semibold">Payment capture</h3>
       </div>
       <p className="text-xs text-muted-foreground">
-        When GPay, PhonePe, Paytm or your bank reports a payment, SplitTrip asks whether to add it as an expense. Everything stays on this device.
+        When GPay, PhonePe, Paytm or your bank reports a payment, SplitTrip asks whether to add it as an expense. Messages are read on this phone only and are not stored; just the amount and payee are.
       </p>
       {st && (
         <div className="space-y-2">
           {row("Notification access (payment apps)", st.notificationAccess, () => PaymentListener.openNotificationAccess(), "Open settings")}
           {row("Read SMS (bank alerts)", st.sms === "granted", () => PaymentListener.requestSms().then(setSt), "Allow")}
           {row("Show notifications", st.notifications === "granted", () => PaymentListener.requestNotifications().then(setSt), "Allow")}
+        </div>
+      )}
+      {st && !(st.notificationAccess && st.sms === "granted" && st.notifications === "granted") && (
+        <div className="space-y-2 rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs text-muted-foreground">
+          <p>
+            Switch greyed out, or nothing happens? Android limits apps installed from a file. Open App info, tap ⋮ at the top right, choose <strong>Allow restricted settings</strong>, then try again. SMS and notifications can also be switched on there under Permissions.
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => PaymentListener.openAppSettings()}>Open App info</Button>
         </div>
       )}
       <div className="flex gap-2">
@@ -291,7 +301,7 @@ function BackupSection() {
       <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs text-warning">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          Take a JSON backup before clearing data or switching browsers.
+          {isNative ? "Export before uninstalling the app or clearing its data. A copy is kept in Documents/SplitTrip." : "Take a JSON backup before clearing data or switching browsers."}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2">

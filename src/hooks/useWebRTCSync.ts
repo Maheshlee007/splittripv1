@@ -4,6 +4,7 @@ import { doc, setDoc, onSnapshot, deleteDoc, collection, getDocs, getDoc, Timest
 import CryptoJS from "crypto-js";
 import { Group } from "@/lib/types";
 import { safeParseGroup } from "@/lib/schema";
+import { createReceiver, sendMessage } from "@/lib/p2p-message";
 import { toast } from "sonner";
 
 export type SyncStatus = "idle" | "syncing" | "connected" | "offline" | "failed";
@@ -39,6 +40,16 @@ function decrypt(secret: string, cipherText: string): any | null {
   }
 }
 
+/** What someone waiting for approval may see: the trip's name, its owner's name, and themselves. */
+function joinPreview(g: Group, peerId: string): Group {
+  const owner = g.members.find((m) => m.id === g.ownerId);
+  return {
+    id: g.id, name: g.name, emoji: g.emoji, currency: g.currency, createdAt: g.createdAt, ownerId: g.ownerId,
+    members: [...(owner ? [{ id: owner.id, name: owner.name, role: owner.role, status: owner.status }] : []), ...g.members.filter((m) => m.id === peerId)],
+    expenses: [], requests: [], settlements: [],
+  };
+}
+
 /**
  * Manual-sync WebRTC signaling via Firestore.
  * Firebase is ONLY used during a 30s sync window (user-triggered via startSync).
@@ -51,7 +62,7 @@ export function useWebRTCSync(
   code: string | undefined,
   isHost: boolean,
   memberId: string | undefined,
-  onRemoteGroup: (g: Group) => void,
+  onRemoteGroup: (g: Group, senderId: string) => void,
   onKick: (groupId: string, targetId: string, kickerId?: string) => void,
   onTripEnded: (groupId: string) => void,
   onConnect: () => void,
@@ -249,12 +260,14 @@ export function useWebRTCSync(
   }, [stopHeartbeat, updateHostPresence]);
 
   const broadcastGroup = useCallback((g: Group, force = false) => {
-    const payload = JSON.stringify({ type: "snapshot", group: JSON.parse(JSON.stringify(g)) });
+    const full = JSON.stringify({ type: "snapshot", group: g });
     const approvedIds = new Set(g.members.filter(m => m.status === "active").map(m => m.id));
     dcsRef.current.forEach((dc, peerId) => {
-      if (dc.readyState === "open" && (force || approvedIds.has(peerId) || peerId === "host")) {
-        try { dc.send(payload); } catch {}
-      }
+      if (dc.readyState !== "open") return;
+      const approved = peerId === "host" || approvedIds.has(peerId);
+      if (!approved && !force) return;
+      try { sendMessage(dc, approved ? full : JSON.stringify({ type: "snapshot", group: joinPreview(g, peerId) })); }
+      catch (e) { console.warn("[WebRTC] snapshot not sent", e); toast.error("Couldn't sync. This trip may have too many photos.", { id: "sync-size" }); }
     });
   }, []);
 
@@ -268,12 +281,13 @@ export function useWebRTCSync(
     dcsRef.current.forEach(dc => { if (dc.readyState === "open") { try { dc.send(payload); } catch {} } });
   }, []);
 
-  const handleDataChannelMessage = useCallback((ev: MessageEvent) => {
+  const handleDataChannelMessage = useCallback((raw: string, peerId: string) => {
     try {
-      const data = JSON.parse(ev.data);
+      const data = JSON.parse(raw);
       if (data?.type === "snapshot" && data.group) {
         const parsed = safeParseGroup(data.group);
-        if (parsed.success) { onRemoteGroupRef.current(parsed.data as Group); setLastSyncedAt(Date.now()); }
+        // Only the trip this screen is syncing; a peer must not reach the others.
+        if (parsed.success && parsed.data.id === tripId) { onRemoteGroupRef.current(parsed.data as Group, peerId); setLastSyncedAt(Date.now()); }
       } else if (data?.type === "kick" && data.memberId && data.kickerId) {
         if (tripId) onKickRef.current(tripId, data.memberId, data.kickerId);
       } else if (data?.type === "trip_ended") {
@@ -446,7 +460,8 @@ export function useWebRTCSync(
               if (!anyOpen) { stopHeartbeat(); handleConnectionDrop(); }
             }
           };
-          dc.onmessage = handleDataChannelMessage;
+          const receive = createReceiver();
+          dc.onmessage = (e) => { const m = receive(e.data); if (m) handleDataChannelMessage(m, peerId); };
         };
 
         try {
@@ -546,7 +561,8 @@ export function useWebRTCSync(
       stopHeartbeat();
       handleConnectionDrop();
     };
-    dc.onmessage = handleDataChannelMessage;
+    const receive = createReceiver();
+    dc.onmessage = (e) => { const m = receive(e.data); if (m) handleDataChannelMessage(m, "host"); };
 
     pc.onconnectionstatechange = () => {
       if (destroyedRef.current) return;

@@ -40,6 +40,9 @@ function parseRawSdp(text: string): string | null {
   } catch { return null; }
 }
 
+/** The Android WebView never allows reading the clipboard, so ask for a manual paste there. */
+const readClipboard = () => navigator.clipboard.readText().catch(() => window.prompt("Paste the code here") ?? "");
+
 export function QRHandshakeDialog({
   open,
   onOpenChange,
@@ -166,7 +169,7 @@ export function QRHandshakeDialog({
 
   const handlePasteAnswer = async () => {
     try {
-      const text = await navigator.clipboard.readText();
+      const text = await readClipboard();
       if (!text.trim()) { toast.error("Clipboard is empty"); return; }
       await handleScannedAnswer(text.trim());
     } catch {
@@ -176,7 +179,7 @@ export function QRHandshakeDialog({
 
   const handlePasteOffer = async () => {
     try {
-      const text = await navigator.clipboard.readText();
+      const text = await readClipboard();
       if (!text.trim()) { toast.error("Clipboard is empty"); return; }
       await handleScannedOffer(text.trim());
     } catch {

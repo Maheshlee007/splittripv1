@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. Cloud backup skips bill photos (25 MB limit); a phone-to-phone transfer copies everything. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="photos.db" />
+        <exclude domain="database" path="photos.db-journal" />
+        <exclude domain="database" path="photos.db-wal" />
+        <exclude domain="database" path="photos.db-shm" />
+        <exclude domain="sharedpref" path="splittrip_payments.xml" />
+    </cloud-backup>
+</data-extraction-rules>

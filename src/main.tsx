@@ -1,12 +1,13 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { handleBackButton, isNative } from "./lib/native";
 import { ensurePersistentStorage } from "./lib/persistence";
 
-// Request persistent storage as early as possible so the browser
-// doesn't evict our IndexedDB / localStorage data after periods of
-// inactivity (Chrome clears non-persisted site data after ~6-7 days).
+// Web only: ask the browser not to evict our IndexedDB / localStorage data after
+// periods of inactivity. The Android app keeps its data in SQLite, which is never evicted.
 // Fire-and-forget — no need to block rendering.
-ensurePersistentStorage();
+if (!isNative) ensurePersistentStorage();
+handleBackButton();
 
 createRoot(document.getElementById("root")!).render(<App />);

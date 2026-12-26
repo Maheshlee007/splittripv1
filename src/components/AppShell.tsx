@@ -3,6 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Home, Receipt, Inbox, Scale, User, Wifi, WifiOff, Sun, Moon, Monitor, ChevronLeft, ChevronRight, Radio, Smartphone, X, LayoutDashboard, HandCoins, Users2, Wallet,BookOpenText } from "lucide-react";
 import { useApp } from "@/store/AppStore";
 import { onSyncStatus, type SyncStatus } from "@/lib/sync";
+import { launchMode } from "@/lib/native";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -132,7 +133,7 @@ export default function AppShell() {
   // Mode state — auto-detect from URL
   const [mode, setMode] = useState<AppMode>(() => {
     if (loc.pathname.startsWith("/personal")) return "personal";
-    const launchDefault = localStorage.getItem("splittrip:default-mode") as AppMode | null;
+    const launchDefault = launchMode();
     if (launchDefault === "group" || launchDefault === "personal") return launchDefault;
     return (localStorage.getItem("splittrip:mode") as AppMode) || "group";
   });
@@ -152,7 +153,7 @@ export default function AppShell() {
     if (launchModeAppliedRef.current) return;
     launchModeAppliedRef.current = true;
     if (loc.pathname !== "/") return;
-    const launchDefault = localStorage.getItem("splittrip:default-mode") as AppMode | null;
+    const launchDefault = launchMode();
     if (launchDefault === "personal") {
       setMode("personal");
       navigate("/personal", { replace: true });

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 to 11. Google backup is limited to 25 MB per app: bill photos stay out so expenses always fit. -->
+<full-backup-content>
+    <exclude domain="database" path="photos.db" />
+    <exclude domain="database" path="photos.db-journal" />
+    <exclude domain="database" path="photos.db-wal" />
+    <exclude domain="database" path="photos.db-shm" />
+    <exclude domain="sharedpref" path="splittrip_payments.xml" />
+</full-backup-content>

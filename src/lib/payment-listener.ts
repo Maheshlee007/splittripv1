@@ -1,13 +1,12 @@
-import { registerPlugin } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 /** A payment the Android side caught from a notification or SMS and queued for the user. */
 export interface PendingPayment {
   id: string;
   amount: number;
   payee: string;
-  /** package name of the app, "sms:<sender>", or "test" */
+  /** package name of the app, "sms", or "test:<time>" */
   source: string;
-  raw: string;
   at: number;
 }
 
@@ -21,10 +20,13 @@ export interface CaptureStatus {
 export interface PaymentListenerPlugin {
   status(): Promise<CaptureStatus>;
   openNotificationAccess(): Promise<void>;
+  openAppSettings(): Promise<void>;
   requestSms(): Promise<CaptureStatus>;
   requestNotifications(): Promise<CaptureStatus>;
   getPending(): Promise<{ items: PendingPayment[] }>;
   remove(o: { id: string }): Promise<void>;
+  /** Fires when the queue changes while the app is running. */
+  addListener(event: "pending", fn: () => void): Promise<PluginListenerHandle>;
   test(o: { text: string }): Promise<{ matched: boolean; amount?: number; payee?: string }>;
 }
 

@@ -95,7 +95,7 @@ const ActivitySchema = z.object({
 }).passthrough();
 
 export const GroupSchema = z.object({
-  id: safeStr(32, 1),
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/), // becomes a storage key
   name: safeStr(80),
   emoji: safeStr(8).default("🧳"),
   currency: safeStr(8),

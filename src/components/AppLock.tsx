@@ -41,13 +41,12 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
   // Re-lock when tab is hidden long enough. A short grace period (30s)
   // skips re-auth for quick app switches so the UX isn't punishing.
   useEffect(() => {
-    if (!isLockEnabled()) return;
     const onHide = () => {
       markHidden();
     };
     const onShow = () => {
-      if (isWithinGracePeriod()) {
-        // Stayed away briefly — keep unlocked, no prompt.
+      if (!isLockEnabled() || isWithinGracePeriod()) {
+        // Lock is off, or stayed away briefly — no prompt.
         return;
       }
       lockNow();
