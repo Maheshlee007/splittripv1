@@ -26,6 +26,10 @@ PY
 front() { adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity)" | grep -q $PKG; }
 open() { adb shell am start -W -n $PKG/.MainActivity >/dev/null; }
 
+step "let the emulator settle"
+adb shell settings put global hide_error_dialogs 1 # about other apps; a crash of ours is caught at the end
+for _ in $(seq 30); do adb shell uptime | awk -F'load average: ' '{split($2,l,","); exit !(l[1]<4)}' && break; sleep 3; done
+
 step "install and first start"
 adb install "$APK" || fail "install"
 adb shell pm grant $PKG android.permission.RECEIVE_SMS
